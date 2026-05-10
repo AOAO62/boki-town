@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>簿記3級 仕訳マスター ～勘定科目で街づくり～</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f8ff;
+            color: #333;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            color: #2c3e50;
+        }
+        #game-board {
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        #city-view {
+            font-size: 80px;
+            margin: 20px 0;
+            height: 100px;
+        }
+        #status {
+            font-size: 1.2em;
+            margin-bottom: 20px;
+            font-weight: bold;
+            color: #2980b9;
+        }
+        #question-box {
+            background-color: #ecf0f1;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        #subject-name {
+            font-size: 2em;
+            font-weight: bold;
+            color: #e74c3c;
+            margin: 10px 0;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+        }
+        button {
+            padding: 15px 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #3498db;
+            color: white;
+            transition: background-color 0.3s;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        #feedback {
+            margin-top: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            height: 30px;
+        }
+        .correct { color: #27ae60; }
+        .incorrect { color: #c0392b; }
+    </style>
+</head>
+<body>
+
+    <h1>🏢 簿記3級 仕訳マスター 🏙️</h1>
+    <p>勘定科目を正しい5つのグループに分けて、街を発展させよう！</p>
+
+    <div id="game-board">
+        <div id="city-view">🏕️</div>
+        <div id="status">人口: <span id="score">0</span> 人 | 街のレベル: <span id="level-name">荒野</span></div>
+        
+        <div id="question-box">
+            <div>この勘定科目はどのグループ？</div>
+            <div id="subject-name">読み込み中...</div>
+        </div>
+
+        <div class="btn-group">
+            <button onclick="checkAnswer('資産')">資産</button>
+            <button onclick="checkAnswer('負債')">負債</button>
+            <button onclick="checkAnswer('純資産')">純資産</button>
+            <button onclick="checkAnswer('収益')">収益</button>
+            <button onclick="checkAnswer('費用')">費用</button>
+        </div>
+
+        <div id="feedback"></div>
+    </div>
+
+    <script>
+        // 勘定科目のデータ
+        const subjects = [
+            { name: "現金", group: "資産" },
+            { name: "売掛金", group: "資産" },
+            { name: "受取手形", group: "資産" },
+            { name: "建物", group: "資産" },
+            { name: "備品", group: "資産" },
+            { name: "買掛金", group: "負債" },
+            { name: "支払手形", group: "負債" },
+            { name: "借入金", group: "負債" },
+            { name: "未払金", group: "負債" },
+            { name: "預り金", group: "負債" },
+            { name: "資本金", group: "純資産" },
+            { name: "繰越利益剰余金", group: "純資産" },
+            { name: "利益準備金", group: "純資産" },
+            { name: "売上", group: "収益" },
+            { name: "受取利息", group: "収益" },
+            { name: "受取家賃", group: "収益" },
+            { name: "固定資産売却益", group: "収益" },
+            { name: "仕入", group: "費用" },
+            { name: "給料", group: "費用" },
+            { name: "消耗品費", group: "費用" },
+            { name: "旅費交通費", group: "費用" },
+            { name: "通信費", group: "費用" }
+        ];
+
+        let currentSubject = {};
+        let score = 0;
+
+        // 街の発展段階定義
+        const cityLevels = [
+            { threshold: 0, icon: "🏕️", name: "荒野" },
+            { threshold: 30, icon: "🛖", name: "小さな集落" },
+            { threshold: 60, icon: "🏡", name: "村" },
+            { threshold: 100, icon: "🏘️", name: "町" },
+            { threshold: 150, icon: "🏢", name: "発展した都市" },
+            { threshold: 200, icon: "🏙️", name: "メガロポリス" }
+        ];
+
+        function getRandomSubject() {
+            const randomIndex = Math.floor(Math.random() * subjects.length);
+            currentSubject = subjects[randomIndex];
+            document.getElementById("subject-name").textContent = currentSubject.name;
+        }
+
+        function updateCity() {
+            let currentLevel = cityLevels[0];
+            for (let i = cityLevels.length - 1; i >= 0; i--) {
+                if (score >= cityLevels[i].threshold) {
+                    currentLevel = cityLevels[i];
+                    break;
+                }
+            }
+            document.getElementById("city-view").textContent = currentLevel.icon;
+            document.getElementById("level-name").textContent = currentLevel.name;
+            document.getElementById("score").textContent = score;
+        }
+
+        function checkAnswer(selectedGroup) {
+            const feedbackEl = document.getElementById("feedback");
+            if (selectedGroup === currentSubject.group) {
+                score += 10;
+                feedbackEl.textContent = "大正解！人口が10人増えた！";
+                feedbackEl.className = "correct";
+            } else {
+                feedbackEl.textContent = `惜しい！「${currentSubject.name}」は「${currentSubject.group}」だ！`;
+                feedbackEl.className = "incorrect";
+            }
+            updateCity();
+            setTimeout(() => {
+                feedbackEl.textContent = "";
+                getRandomSubject();
+            }, 1500);
+        }
+
+        // ゲーム初期化
+        getRandomSubject();
+        updateCity();
+    </script>
+</body>
+</html>
